@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@200..1000&display=swap" rel="stylesheet">
+    <title>Жалобы — FixCity Bishkek</title>
+</head>
+<body class="bg-[#0a0a0a] text-white">
+
+    <header class="flex justify-between items-center px-6 py-3 border-b border-gray-800 sticky top-0 bg-[#0a0a0a]/90 backdrop-blur z-20">
+        <a href="/" class="text-white font-bold text-[23px]">FixCity Bishkek</a>
+        
+        <nav class="bg-[#1C1C1C] border border-[#3B3B3B] px-6 py-2 rounded-[14px] flex gap-4">
+            <a href="/map" class="text-[#DEDEDE] hover:text-[#248DF0] transition">Карта</a>
+            <a href="/complaints" class="text-[#248DF0] font-semibold transition">Жалобы</a>
+            <a href="/route" class="text-[#DEDEDE] hover:text-[#248DF0] transition">Маршрут</a>
+            <a href="/news" class="text-[#DEDEDE] hover:text-[#248DF0] transition">Новости</a>
+        </nav>
+        
+        <div id="authContainer">
+            {% if user %}
+            <div class="flex items-center gap-3">
+                <span class="text-gray-300 text-sm">{{ user.name }}</span>
+                <a href="/logout" class="bg-red-600/20 text-red-400 border border-red-500/30 px-4 py-2 rounded-xl text-sm hover:bg-red-600/30 transition">
+                    <i class="fas fa-sign-out-alt"></i> Выйти
+                </a>
+            </div>
+            {% else %}
+            <button id="loginBtn" class="bg-[#315D9E] hover:bg-[#598AD4] border border-[#588AD5] px-5 py-2 rounded-xl transition text-white flex items-center gap-2">
+                <i class="fas fa-sign-in-alt"></i> Войти
+            </button>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Модалка входа -->
+    <div id="loginModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center hidden z-50">
+        <div class="bg-[#1C1C1C] border border-[#3B3B3B] p-8 rounded-[24px] w-[400px] relative">
+            <button id="closeModal" class="absolute top-4 right-4 text-gray-500 hover:text-white">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-[#315D9E]/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i class="fas fa-sign-in-alt text-[#315D9E] text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-white">Вход</h2>
+                <p class="text-gray-400 text-sm mt-1">Войдите в свой аккаунт</p>
+            </div>
+            <form id="loginForm" class="flex flex-col gap-4">
+                <input type="email" id="loginEmail" placeholder="Email" required
+                    class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[12px] text-white outline-none focus:border-[#315D9E]">
+                <input type="password" id="loginPassword" placeholder="Пароль" required
+                    class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[12px] text-white outline-none focus:border-[#315D9E]">
+                <button type="submit" class="bg-[#315D9E] text-white py-3 rounded-[12px] font-bold hover:bg-[#598AD4] transition">
+                    Войти
+                </button>
+            </form>
+            <div class="mt-4 text-center">
+                <p class="text-gray-400 text-sm">
+                    Нет аккаунта? 
+                    <a href="/register" class="text-[#315D9E] hover:text-[#598AD4] transition font-semibold">
+                        Зарегистрироваться
+                    </a>
+                </p>
+            </div>
+            <div class="mt-3 text-center text-xs text-gray-500">
+                Демо: demo@fixcity.com / demo123
+            </div>
+        </div>
+    </div>
+
+    <!-- Основной контент -->
+    <main class="max-w-7xl mx-auto px-4 py-6 pb-20">
+        
+        <!-- Фильтры и статистика -->
+        <div class="bg-[#151515] rounded-2xl border border-gray-800 p-4 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-flag-checkered text-red-500 text-xl"></i>
+                    <span class="text-gray-300 text-sm">Всего жалоб:</span>
+                    <span id="totalCount" class="font-bold text-white text-xl">—</span>
+                </div>
+                
+                <div class="flex flex-wrap gap-2">
+                    <button data-filter="all" class="filter-btn active bg-red-600/20 text-red-400 hover:bg-red-600/30 px-3 py-1.5 rounded-full text-sm transition">Все</button>
+                    <button data-filter="pothole" class="filter-btn bg-gray-800 text-gray-300 hover:bg-gray-700 px-3 py-1.5 rounded-full text-sm transition">
+                        <i class="fas fa-circle-exclamation mr-1"></i> Ямы
+                    </button>
+                    <button data-filter="sidewalk" class="filter-btn bg-gray-800 text-gray-300 hover:bg-gray-700 px-3 py-1.5 rounded-full text-sm transition">
+                        <i class="fas fa-person-walking mr-1"></i> Тротуары
+                    </button>
+                    <button data-filter="repair" class="filter-btn bg-gray-800 text-gray-300 hover:bg-gray-700 px-3 py-1.5 rounded-full text-sm transition">
+                        <i class="fas fa-tools mr-1"></i> Ремонты
+                    </button>
+                    <button data-filter="manhole" class="filter-btn bg-gray-800 text-gray-300 hover:bg-gray-700 px-3 py-1.5 rounded-full text-sm transition">
+                        <i class="fas fa-circle mr-1"></i> Люки
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Список жалоб -->
+        <div id="complaintsContainer" class="space-y-4">
+            <div class="skeleton-card bg-[#151515] rounded-xl border border-gray-800 p-4">
+                <div class="flex gap-4">
+                    <div class="w-24 h-24 bg-gray-800 rounded-lg loading-skeleton"></div>
+                    <div class="flex-1 space-y-2">
+                        <div class="h-5 bg-gray-800 rounded w-1/3 loading-skeleton"></div>
+                        <div class="h-4 bg-gray-800 rounded w-1/2 loading-skeleton"></div>
+                        <div class="h-3 bg-gray-800 rounded w-2/3 loading-skeleton"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Пустое состояние -->
+        <div id="emptyState" class="hidden text-center py-16 bg-[#151515] rounded-2xl border border-gray-800 mt-6">
+            <i class="fas fa-face-frown text-5xl text-gray-600 mb-3"></i>
+            <p class="text-gray-400">Пока нет ни одной жалобы</p>
+            <p class="text-gray-500 text-sm mt-1">Станьте первым, кто отметит проблему на карте</p>
+            <a href="/map" class="inline-block mt-4 bg-red-600 hover:bg-red-700 px-5 py-2 rounded-full text-sm transition">
+                <i class="fas fa-plus mr-1"></i> Добавить жалобу
+            </a>
+        </div>
+    </main>
+
+    <!-- Toast уведомления -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 hidden z-50">
+        <div class="flex items-center gap-3">
+            <i id="toastIcon" class="fas fa-info-circle text-blue-400"></i>
+            <span id="toastMessage" class="text-sm text-white"></span>
+        </div>
+    </div>
+
+    <script>
+        // Функция показа уведомлений
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            if (type === 'error') {
+                toastIcon.className = 'fas fa-exclamation-circle text-red-400';
+            } else if (type === 'success') {
+                toastIcon.className = 'fas fa-check-circle text-green-400';
+            } else {
+                toastIcon.className = 'fas fa-info-circle text-blue-400';
+            }
+            
+            toastMessage.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        // ========== МОДАЛКА ВХОДА (через API) ==========
+        const loginBtn = document.getElementById('loginBtn');
+        const loginModal = document.getElementById('loginModal');
+        const closeModal = document.getElementById('closeModal');
+        
+        if (loginBtn) {
+            loginBtn.onclick = () => loginModal.classList.remove('hidden');
+        }
+        if (closeModal) {
+            closeModal.onclick = () => loginModal.classList.add('hidden');
+        }
+        window.onclick = (e) => { if (e.target === loginModal) loginModal.classList.add('hidden'); };
+        
+        // Форма входа (отправка на Flask API)
+        const loginForm = document.getElementById('loginForm');
+        if (loginForm) {
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('loginEmail').value;
+                const password = document.getElementById('loginPassword').value;
+                
+                try {
+                    const res = await fetch('/api/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, password })
+                    });
+                    const data = await res.json();
+                    
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
+                    } else {
+                        showToast(data.message, 'error');
+                    }
+                } catch (err) {
+                    showToast('Ошибка соединения с сервером', 'error');
+                }
+            });
+        }
+
+        // ========== ЖАЛОБЫ ==========
+        
+        let allComplaints = [];
+        let currentFilter = 'all';
+        
+        async function fetchComplaints() {
+            try {
+                const response = await fetch('/api/complaints');
+                if (response.ok) {
+                    return await response.json();
+                }
+            } catch (error) {
+                console.warn('API не доступен, используем демо-данные');
+            }
+            
+            // Демо-данные
+            return [
+                { id: 1, type: 'pothole', lat: 42.8746, lng: 74.5698, timestamp: new Date(Date.now() - 2*60*60*1000).toISOString(), photo_thumbnail: null, ai_confidence: 0.92, address: 'пр. Чуй, 150' },
+                { id: 2, type: 'sidewalk', lat: 42.8792, lng: 74.5934, timestamp: new Date(Date.now() - 5*60*60*1000).toISOString(), photo_thumbnail: null, ai_confidence: 0.87, address: 'ул. Киевская, 44' },
+                { id: 3, type: 'repair', lat: 42.8652, lng: 74.5512, timestamp: new Date(Date.now() - 24*60*60*1000).toISOString(), photo_thumbnail: null, ai_confidence: 0.78, address: 'ул. Ахунбаева, 79' },
+                { id: 4, type: 'manhole', lat: 42.8824, lng: 74.6122, timestamp: new Date(Date.now() - 3*60*60*1000).toISOString(), photo_thumbnail: null, ai_confidence: 0.95, address: 'пр. Жибек Жолу' },
+                { id: 5, type: 'pothole', lat: 42.8689, lng: 74.5851, timestamp: new Date(Date.now() - 45*60*1000).toISOString(), photo_thumbnail: null, ai_confidence: 0.89, address: 'ул. Московская / Тоголок Молдо' }
+            ];
+        }
+        
+        const typeIcons = {
+            pothole: { icon: 'fa-circle-exclamation', label: 'Яма/выбоина', color: 'text-red-400', bg: 'bg-red-500/10' },
+            sidewalk: { icon: 'fa-person-walking', label: 'Тротуар', color: 'text-orange-400', bg: 'bg-orange-500/10' },
+            repair: { icon: 'fa-tools', label: 'Ремонт/долгострой', color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
+            manhole: { icon: 'fa-circle', label: 'Люк', color: 'text-blue-400', bg: 'bg-blue-500/10' }
+        };
+        
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            const now = new Date();
+            const diffHours = Math.floor((now - date) / (1000 * 60 * 60));
+            if (diffHours < 1) return 'только что';
+            if (diffHours < 24) return `${diffHours} ч назад`;
+            return `${Math.floor(diffHours / 24)} д назад`;
+        }
+        
+        function renderComplaints(complaints) {
+            const container = document.getElementById('complaintsContainer');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (!complaints.length) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                document.getElementById('totalCount').innerText = '0';
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+            document.getElementById('totalCount').innerText = complaints.length;
+            
+            container.innerHTML = complaints.map(complaint => {
+                const typeMeta = typeIcons[complaint.type] || typeIcons.pothole;
+                const thumbHtml = complaint.photo_thumbnail 
+                    ? `<img src="${complaint.photo_thumbnail}" class="w-24 h-24 object-cover rounded-lg bg-gray-900">`
+                    : `<div class="w-24 h-24 bg-gray-800 rounded-lg flex items-center justify-center text-gray-600"><i class="fas fa-image text-3xl"></i></div>`;
+                
+                return `
+                    <div class="bg-[#121212] rounded-xl border border-gray-800 hover:border-gray-700 transition p-4 card-hover">
+                        <div class="flex gap-4 flex-col sm:flex-row">
+                            ${thumbHtml}
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 flex-wrap mb-2">
+                                    <span class="${typeMeta.bg} ${typeMeta.color} text-xs px-2 py-1 rounded-full flex items-center gap-1">
+                                        <i class="fas ${typeMeta.icon} text-xs"></i> ${typeMeta.label}
+                                    </span>
+                                    ${complaint.ai_confidence ? `
+                                    <span class="bg-gray-800 text-gray-300 text-xs px-2 py-1 rounded-full">
+                                        <i class="fas fa-microchip"></i> AI: ${Math.round(complaint.ai_confidence * 100)}%
+                                    </span>
+                                    ` : ''}
+                                    <span class="text-gray-500 text-xs flex items-center gap-1">
+                                        <i class="far fa-clock"></i> ${formatDate(complaint.timestamp)}
+                                    </span>
+                                </div>
+                                <div class="text-gray-300 text-sm mb-2 font-medium">
+                                    <i class="fas fa-location-dot text-red-400 mr-1"></i> ${complaint.address || `${complaint.lat.toFixed(5)}, ${complaint.lng.toFixed(5)}`}
+                                </div>
+                                <div class="flex gap-3 mt-3">
+                                    <button class="show-on-map text-gray-400 hover:text-white text-xs transition" data-lat="${complaint.lat}" data-lng="${complaint.lng}">
+                                        <i class="fas fa-map-marker-alt"></i> На карте
+                                    </button>
+                                    <button class="copy-coords text-gray-400 hover:text-white text-xs transition" data-coords="${complaint.lat},${complaint.lng}">
+                                        <i class="fas fa-copy"></i> Координаты
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.querySelectorAll('.show-on-map').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    showToast(`📍 Переход к точке: ${btn.dataset.lat}, ${btn.dataset.lng}`, 'info');
+                });
+            });
+            
+            document.querySelectorAll('.copy-coords').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    await navigator.clipboard.writeText(btn.dataset.coords);
+                    showToast('Координаты скопированы', 'success');
+                });
+            });
+        }
+        
+        function filterComplaints() {
+            if (currentFilter === 'all') {
+                renderComplaints(allComplaints);
+            } else {
+                renderComplaints(allComplaints.filter(c => c.type === currentFilter));
+            }
+        }
+        
+        function initFilters() {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-btn').forEach(b => {
+                        b.classList.remove('bg-red-600/20', 'text-red-400');
+                        b.classList.add('bg-gray-800', 'text-gray-300');
+                    });
+                    btn.classList.remove('bg-gray-800', 'text-gray-300');
+                    btn.classList.add('bg-red-600/20', 'text-red-400');
+                    currentFilter = btn.dataset.filter;
+                    filterComplaints();
+                });
+            });
+        }
+        
+        async function load() {
+            allComplaints = await fetchComplaints();
+            filterComplaints();
+            initFilters();
+        }
+        
+        load();
+        
+        setInterval(async () => {
+            const newData = await fetchComplaints();
+            if (JSON.stringify(newData) !== JSON.stringify(allComplaints)) {
+                allComplaints = newData;
+                filterComplaints();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

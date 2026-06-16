@@ -12,32 +12,31 @@
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@200..1000&display=swap" rel="stylesheet">
     <title>Маршрут — FixCity Bishkek</title>
 </head>
-<body class="bg-[#0a0a0a] text-white">
-
+<body class="bg-[black] text-[white]">
 
     <header class="flex justify-center items-center mt-[10px]">
         <a href="/" class="text-white font-bold text-[23px] ml-[30px]">FixCity Bishkek</a>
-        <nav class="bg-[#1C1C1C] border border-[#3B3B3B] w-[270px] h-auto p-3 rounded-[14px] ml-[390px] pl-[20px]">
-            <a href="/map" class=" text-[#DEDEDE] ml-[13px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Карта</a>
-            <a href="/route" class=" text-[#DEDEDE] ml-[10px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Жалобы</a>
-            <a href="/news" class=" text-[#DEDEDE] ml-[10px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Маршрут</a>
-        </nav>
-            <button id="loginBtn" class="w-[100px] h-auto p-2   bg-[#315D9E] hover:bg-[#598AD4] text-[#969696] ml-[460px]  border border-[#588AD5]  
-            rounded-[11px] hover:scale-110  transition duration-300 text-[#DEDEDE] hover:text-white
-            hover:shadow-[0_0_15px_rgba(35,106,222,0.6)]">Войти</button>
-            <div id="loginModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center hidden z-50">
-    <div class="bg-[#1C1C1C] border border-[#3B3B3B] p-8 rounded-[20px] w-[350px] relative">
-        <button id="closeModal" class="absolute top-4 right-4 text-gray-500 hover:text-white">✕</button>
-        <h2 class="text-white text-2xl font-bold mb-6">Вход</h2>
-        <form class="flex flex-col gap-4">
-            <input type="email" placeholder="Email" class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[10px] text-white outline-none focus:border-[#236ADE]">
-            <input type="password" placeholder="Пароль" class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[10px] text-white outline-none focus:border-[#236ADE]">
-            <button type="submit" class="bg-[#236ADE] text-white py-3 rounded-[10px] font-bold  hover:bg-[#598AD4]
-            transition shadow-[0_0_15px_rgba(35,106,222,0.6)]">Войти</button>
-        </form>
-    </div>
-</div>
+          <nav class="bg-[#1C1C1C] border border-[#3B3B3B] w-[360px] h-auto p-3 rounded-[14px] ml-[390px] pl-[20px]">
+            <a href="/map" class="text-[#248DF0] ml-[13px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Карта</a>
+            <a href="/complaints" class=" text-[#DEDEDE] ml-[10px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Жалобы</a>
+            <a href="/route" class=" text-[#DEDEDE] ml-[10px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Маршрут</a>
+            <a href="/news"  class=" text-[#DEDEDE] ml-[10px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Новости</a>
+        </nav> 
+        <div id="authContainer"  class="ml-[330px]">
+            {% if user %}
+            <div class="flex items-center gap-3">
+                <span class="text-gray-300 text-sm">{{ user.name }}</span>
+                <a href="/logout" class="bg-red-600/20 text-red-400 border border-red-500/30 px-4 py-2 rounded-xl text-sm hover:bg-red-600/30 transition">Выйти</a>
+
+            </div>
+            {% else %}
+            <button id="loginBtn" class="bg-[#315D9E] hover:bg-[#598AD4] border border-[#588AD5] px-5 py-2 rounded-xl transition text-white flex items-center gap-2">
+                <i class="fas fa-sign-in-alt"></i> Войти
+            </button>
+            {% endif %}
+        </div>
     </header>
+
     
 
     <div id="loginModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center hidden z-50">

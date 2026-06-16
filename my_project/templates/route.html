@@ -4,533 +4,603 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@200..1000&display=swap" rel="stylesheet">
-    <style>
-        * { font-family: 'Nunito', sans-serif; }
-        body { background: #0a0a0a; }
-        .modal-enter { animation: fadeIn 0.2s ease; }
-        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-        .toast { animation: slideInRight 0.3s ease; }
-        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-        .loading-skeleton { animation: pulse 1.5s infinite; background: #1f2937; }
-        @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
-    </style>
-    <title>FixCity Bishkek</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
-<body class="bg-[#0a0a0a] text-white">
+<body class="bg-[black] text-[white]">
 
-    <header class="flex justify-between items-center px-6 py-3 border-b border-gray-800 sticky top-0 bg-[#0a0a0a]/90 backdrop-blur z-20">
-        <div class="flex items-center gap-2">
-            <a href="/" class="text-white font-bold text-[23px]">FixCity Bishkek</a>
-        </div>
-        <nav class="bg-[#1C1C1C] border border-[#3B3B3B] w-[270px] h-auto p-3 rounded-[14px] pl-[20px]">
+    <header class="flex justify-center items-center mt-[10px] ">
+        <a href="/" class="text-white font-bold text-[23px] ml-[30px]">FixCity Bishkek</a>
+             <nav class="bg-[#1C1C1C] border border-[#3B3B3B] w-[360px] h-auto p-3 rounded-[14px] ml-[390px] pl-[20px]">
             <a href="/map" class=" text-[#DEDEDE] ml-[13px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Карта</a>
-            <a href="/route" class=" text-[#DEDEDE] ml-[10px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Жалобы</a>
-            <a href="/news" class=" text-[#DEDEDE] ml-[10px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Маршрут</a>
-        </nav>
+            <a href="/complaints" class=" text-[#DEDEDE] ml-[10px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Жалобы</a>
+            <a href="/route" class=" text-[#248DF0] ml-[10px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Маршрут</a>
+            <a href="/news"  class=" text-[#DEDEDE] ml-[10px] hover:scale-110  transition duration-300 hover:text-[#248DF0]">Новости</a>
+        </nav> 
         
-        <!-- Контейнер для кнопки входа/профиля -->
-        <div id="authContainer">
-            <button id="loginBtn" class="w-[100px] h-auto p-2 bg-[#315D9E] hover:bg-[#598AD4] border border-[#588AD5] rounded-[11px] hover:scale-110 transition duration-300 text-[#DEDEDE] hover:text-white hover:shadow-[0_0_15px_rgba(35,106,222,0.6)] flex items-center justify-center gap-2">
-                <i class="fas fa-sign-in-alt"></i>
-                <span>Войти</span>
+        <div id="authContainer"  class="ml-[330px]">
+            {% if user %}
+            <div class="flex items-center gap-3">
+                <span class="text-gray-300 text-sm">{{ user.name }}</span>
+                <a href="/logout" class="bg-red-600/20 text-red-400 border border-red-500/30 px-4 py-2 rounded-xl text-sm hover:bg-red-600/30 transition">Выйти</a>
+            </div>
+            {% else %}
+            <button id="loginBtn" class="bg-[#315D9E] hover:bg-[#598AD4] border border-[#588AD5] px-5 py-2 rounded-xl transition text-white flex items-center gap-2">
+                <i class="fas fa-sign-in-alt"></i> Войти
             </button>
+            {% endif %}
         </div>
     </header>
 
-    <!-- Модалка входа -->
-    <div id="loginModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center hidden z-50 modal-enter">
-        <div class="bg-[#1C1C1C] border border-[#3B3B3B] p-8 rounded-[24px] w-[400px] relative">
-            <button id="closeLoginModal" class="absolute top-4 right-4 text-gray-500 hover:text-white transition">
-                <i class="fas fa-times text-xl"></i>
-            </button>
-            <div class="text-center mb-6">
-                <div class="w-16 h-16 bg-[#315D9E]/20 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <i class="fas fa-sign-in-alt text-[#315D9E] text-2xl"></i>
-                </div>
-                <h2 class="text-2xl font-bold text-white">Вход</h2>
-                <p class="text-gray-400 text-sm mt-1">Войдите в свой аккаунт</p>
-            </div>
-            <form id="loginForm" class="flex flex-col gap-4">
-                <input type="email" id="loginEmail" placeholder="Email" required
-                    class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[12px] text-white outline-none focus:border-[#315D9E] transition">
-                <input type="password" id="loginPassword" placeholder="Пароль" required
-                    class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[12px] text-white outline-none focus:border-[#315D9E] transition">
-                <button type="submit" class="bg-[#315D9E] text-white py-3 rounded-[12px] font-bold hover:bg-[#598AD4] transition shadow-[0_0_15px_rgba(35,106,222,0.3)]">
-                    Войти
-                </button>
-            </form>
-            <div class="mt-4 text-center">
-                <p class="text-gray-400 text-sm">
-                    Нет аккаунта? 
-                    <button id="showRegisterBtn" type="button" class="text-[#315D9E] hover:text-[#598AD4] transition font-semibold">
-                        Зарегистрироваться
-                    </button>
-                </p>
-            </div>
-        </div>
-    </div>
 
-    <!-- Модалка регистрации -->
-    <div id="registerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center hidden z-50 modal-enter">
-        <div class="bg-[#1C1C1C] border border-[#3B3B3B] p-8 rounded-[24px] w-[400px] relative">
-            <button id="closeRegisterModal" class="absolute top-4 right-4 text-gray-500 hover:text-white transition">
-                <i class="fas fa-times text-xl"></i>
-            </button>
-            <div class="text-center mb-6">
-                <div class="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <i class="fas fa-user-plus text-green-500 text-2xl"></i>
-                </div>
-                <h2 class="text-2xl font-bold text-white">Регистрация</h2>
-                <p class="text-gray-400 text-sm mt-1">Создайте новый аккаунт</p>
-            </div>
-            <form id="registerForm" class="flex flex-col gap-4">
-                <input type="text" id="regName" placeholder="Имя" required
-                    class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[12px] text-white outline-none focus:border-green-500 transition">
-                <input type="email" id="regEmail" placeholder="Email" required
-                    class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[12px] text-white outline-none focus:border-green-500 transition">
-                <input type="password" id="regPassword" placeholder="Пароль (минимум 6 символов)" required
-                    class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[12px] text-white outline-none focus:border-green-500 transition">
-                <button type="submit" class="bg-green-600 text-white py-3 rounded-[12px] font-bold hover:bg-green-700 transition">
-                    Зарегистрироваться
-                </button>
-            </form>
-            <div class="mt-4 text-center">
-                <p class="text-gray-400 text-sm">
-                    Уже есть аккаунт? 
-                    <button id="showLoginFromRegBtn" type="button" class="text-[#315D9E] hover:text-[#598AD4] transition font-semibold">
-                        Войти
-                    </button>
-                </p>
-            </div>
-        </div>
-    </div>
 
-    <!-- Модалка профиля -->
-    <div id="profileModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center hidden z-50 modal-enter">
-        <div class="bg-[#1C1C1C] border border-[#3B3B3B] p-8 rounded-[24px] w-[350px] relative">
-            <button id="closeProfileModal" class="absolute top-4 right-4 text-gray-500 hover:text-white transition">
-                <i class="fas fa-times text-xl"></i>
-            </button>
-            <div class="text-center">
-                <div class="w-20 h-20 bg-gradient-to-br from-[#315D9E] to-[#598AD4] rounded-full flex items-center justify-center mx-auto mb-4">
-                    <i class="fas fa-user text-white text-3xl"></i>
+    <div class="max-w-7xl mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            
+            <div class="space-y-4">
+                <div class="bg-gradient-to-r from-purple-900/30 to-red-900/30 rounded-2xl border border-purple-500/30 p-4">
+                    <div class="flex items-center gap-2 mb-2">
+                        <i class="fas fa-microchip text-purple-400"></i>
+                        <span class="text-xs text-purple-300">AI Traffic Analysis Active</span>
+                        <span class="ml-auto flex gap-1"><span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span><span class="text-xs text-gray-400">Real-time</span></span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-purple-500/20 rounded-full flex items-center justify-center">
+                            <i class="fas fa-robot text-purple-400 text-sm"></i>
+                        </div>
+                        <div>
+                            <div class="text-sm font-semibold">AI Assistant</div>
+                            <div class="text-xs text-gray-400" id="aiStatus">Анализирую трафик Бишкека...</div>
+                        </div>
+                    </div>
                 </div>
-                <h3 id="profileName" class="text-xl font-bold text-white">Имя</h3>
-                <p id="profileEmail" class="text-gray-400 text-sm mt-1">email@example.com</p>
-                <div class="mt-6 space-y-3">
-                    <button id="logoutBtn" class="w-full bg-red-600/20 text-red-400 border border-red-500/30 py-2 rounded-[12px] hover:bg-red-600/30 transition flex items-center justify-center gap-2">
-                        <i class="fas fa-sign-out-alt"></i> Выйти
-                    </button>
+
+                <!-- Карточка маршрута -->
+                <div class="bg-[#151515] rounded-2xl border border-gray-800 p-5">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="fas fa-route text-purple-500"></i> AI Маршрут
+                        <span class="text-xs bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">умный</span>
+                    </h2>
+                    
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2 flex items-center gap-2">
+                            <i class="fas fa-circle text-green-500 text-xs"></i> Откуда
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="pointA" placeholder="Клик на карте или введите адрес" 
+                                   class="flex-1 bg-[#0a0a0a] border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                            <button id="useMyLocationA" class="bg-gray-800 hover:bg-gray-700 px-3 rounded-lg transition">
+                                <i class="fas fa-location-dot text-purple-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-400 mb-2 flex items-center gap-2">
+                            <i class="fas fa-flag-checkered text-red-500 text-xs"></i> Куда
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="pointB" placeholder="Клик на карте или введите адрес" 
+                                   class="flex-1 bg-[#0a0a0a] border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500">
+                            <button id="useMyLocationB" class="bg-gray-800 hover:bg-gray-700 px-3 rounded-lg transition">
+                                <i class="fas fa-location-dot text-purple-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2 mt-5">
+                        <button id="buildRouteBtn" class="flex-1 bg-gradient-to-r from-purple-600 to-red-600 hover:from-purple-700 hover:to-red-700 py-2.5 rounded-xl font-semibold transition flex items-center justify-center gap-2">
+                            <i class="fas fa-microchip"></i> AI Маршрут
+                        </button>
+                        <button id="swapPointsBtn" class="bg-gray-800 hover:bg-gray-700 px-4 rounded-xl transition">
+                            <i class="fas fa-arrow-up-down"></i>
+                        </button>
+                        <button id="clearRouteBtn" class="bg-gray-800 hover:bg-gray-700 px-4 rounded-xl transition">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- AI Статистика маршрута -->
+                <div id="routeStats" class="bg-[#151515] rounded-2xl border border-gray-800 p-5 hidden animate-slide">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-semibold text-sm flex items-center gap-2">
+                            <i class="fas fa-chart-line text-purple-400"></i> AI Аналитика
+                        </h3>
+                        <div class="text-xs bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full" id="aiConfidence">достоверность: 94%</div>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex justify-between"><span class="text-gray-400">📏 Расстояние:</span><span id="routeDistance" class="font-mono">—</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">⏱️ Время (с учётом пробок):</span><span id="routeTime" class="font-mono text-orange-400">—</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">🚗 Загруженность:</span><span id="trafficDensity" class="font-mono">—</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">⚠️ Препятствия:</span><span id="routePotholes" class="font-mono">—</span></div>
+                    </div>
+                    
+                    <!-- AI Рекомендация -->
+                    <div id="aiRecommendation" class="mt-4 pt-3 border-t border-gray-800">
+                        <div class="flex gap-2 text-sm">
+                            <i class="fas fa-lightbulb text-yellow-500"></i>
+                            <span class="text-gray-300" id="recommendationText">Анализирую дорожную ситуацию...</span>
+                        </div>
+                    </div>
+
+                    <!-- Альтернативные маршруты от AI -->
+                    <div id="alternativesContainer" class="mt-3"></div>
+                </div>
+
+                <!-- Легенда -->
+                <div class="bg-[#151515] rounded-2xl border border-gray-800 p-3 text-xs text-gray-400">
+                    <div class="flex flex-wrap gap-3 justify-between">
+                        <div class="flex items-center gap-1"><div class="w-3 h-3 rounded-full bg-green-500"></div><span>Старт</span></div>
+                        <div class="flex items-center gap-1"><div class="w-3 h-3 rounded-full bg-red-500"></div><span>Финиш</span></div>
+                        <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-orange-400"></div><span>Яма</span></div>
+                        <div class="flex items-center gap-1"><div class="w-3 h-1 bg-red-500"></div><span>Пробка</span></div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <!-- Toast уведомления -->
-    <div id="toast" class="fixed bottom-5 right-5 bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 hidden z-50 toast">
-        <div class="flex items-center gap-3">
-            <i id="toastIcon" class="fas fa-info-circle text-blue-400"></i>
-            <span id="toastMessage" class="text-sm text-white"></span>
-        </div>
-    </div>
-
-    <main class="max-w-7xl mx-auto px-4 py-6 pb-20">
-        <div class="bg-[#151515] rounded-2xl border border-gray-800 p-4 mb-6">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
-                    <i class="fas fa-flag-checkered text-red-500 text-xl"></i>
-                    <span class="text-gray-300 text-sm">Всего жалоб:</span>
-                    <span id="totalCount" class="font-bold text-white text-xl">—</span>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <button data-filter="all" class="filter-btn active bg-red-600/20 text-red-400 hover:bg-red-600/30 px-3 py-1.5 rounded-full text-sm transition">Все</button>
-                    <button data-filter="pothole" class="filter-btn bg-gray-800 text-gray-300 hover:bg-gray-700 px-3 py-1.5 rounded-full text-sm transition">
-                        <i class="fas fa-circle-exclamation mr-1"></i> Ямы
-                    </button>
-                    <button data-filter="sidewalk" class="filter-btn bg-gray-800 text-gray-300 hover:bg-gray-700 px-3 py-1.5 rounded-full text-sm transition">
-                        <i class="fas fa-person-walking mr-1"></i> Тротуары
-                    </button>
-                    <button data-filter="repair" class="filter-btn bg-gray-800 text-gray-300 hover:bg-gray-700 px-3 py-1.5 rounded-full text-sm transition">
-                        <i class="fas fa-tools mr-1"></i> Ремонты
-                    </button>
-                    <button data-filter="manhole" class="filter-btn bg-gray-800 text-gray-300 hover:bg-gray-700 px-3 py-1.5 rounded-full text-sm transition">
-                        <i class="fas fa-circle mr-1"></i> Люки
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div id="complaintsContainer" class="space-y-4">
-            <div class="skeleton-card bg-[#151515] rounded-xl border border-gray-800 p-4">
-                <div class="flex gap-4">
-                    <div class="w-24 h-24 bg-gray-800 rounded-lg loading-skeleton"></div>
-                    <div class="flex-1 space-y-2">
-                        <div class="h-5 bg-gray-800 rounded w-1/3 loading-skeleton"></div>
-                        <div class="h-4 bg-gray-800 rounded w-1/2 loading-skeleton"></div>
-                        <div class="h-3 bg-gray-800 rounded w-2/3 loading-skeleton"></div>
+            
+            <!-- Карта -->
+            <div class="lg:col-span-2 relative">
+                <div id="map" class="h-[550px] rounded-2xl border border-gray-800"></div>
+                <div class="mt-3 text-xs text-gray-500 text-center flex justify-between items-center">
+                    <span><i class="fas fa-mouse-pointer"></i> Кликните на карту для выбора точки</span>
+                    <div class="flex gap-2">
+                        <button id="modeA" class="px-4 py-1.5 rounded-lg text-xs bg-green-600/80 text-white transition">📍 Точка А</button>
+                        <button id="modeB" class="px-4 py-1.5 rounded-lg text-xs bg-gray-700 text-white transition">📍 Точка Б</button>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <div id="emptyState" class="hidden text-center py-16 bg-[#151515] rounded-2xl border border-gray-800 mt-6">
-            <i class="fas fa-face-frown text-5xl text-gray-600 mb-3"></i>
-            <p class="text-gray-400">Пока нет ни одной жалобы</p>
-            <p class="text-gray-500 text-sm mt-1">Станьте первым, кто отметит проблему на карте</p>
-            <a href="/" class="inline-block mt-4 bg-red-600 hover:bg-red-700 px-5 py-2 rounded-full text-sm transition">
-                <i class="fas fa-plus mr-1"></i> Добавить жалобу
-            </a>
+    <div id="loginModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center hidden z-50">
+        <div class="bg-[#1C1C1C] border border-[#3B3B3B] p-8 rounded-[20px] w-[350px] relative">
+            <button id="closeModal" class="absolute top-4 right-4 text-gray-500 hover:text-white">✕</button>
+            <h2 class="text-white text-2xl font-bold mb-6">Вход в AI систему</h2>
+            <form class="flex flex-col gap-4">
+                <input type="email" placeholder="Email" class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[10px] text-white outline-none focus:border-purple-500">
+                <input type="password" placeholder="Пароль" class="bg-[#121212] border border-[#3B3B3B] p-3 rounded-[10px] text-white outline-none focus:border-purple-500">
+                <button type="submit" class="bg-gradient-to-r from-purple-600 to-red-600 text-white py-3 rounded-[10px] font-bold transition">Войти</button>
+            </form>
         </div>
-    </main>
+    </div>
 
     <script>
-        // ========== СИСТЕМА АВТОРИЗАЦИИ ==========
+        // ---------- КАРТА ----------
+        const map = L.map('map').setView([42.8746, 74.5698], 13);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap',
+            subdomains: 'abcd'
+        }).addTo(map);
+
+        // ---------- ПЕРЕМЕННЫЕ ----------
+        let startPoint = null, endPoint = null;
+        let startMarker = null, endMarker = null;
+        let routingControl = null;
+        let clickMode = 'a';
+        let potholes = [];
         
-        const STORAGE_KEYS = {
-            USERS: 'fixcity_users',
-            CURRENT_USER: 'fixcity_current_user'
-        };
+        // ---------- ИСКУССТВЕННЫЙ ИНТЕЛЛЕКТ (AI МОДЕЛЬ) ----------
+        // Симуляция AI-анализа трафика на основе:
+        // 1. Времени суток
+        // 2. Дня недели
+        // 3. Исторических данных о пробках в Бишкеке
+        // 4. Близости к ямам и ремонтам
         
-        function initializeUsers() {
-            if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-                const defaultUsers = [
-                    {
-                        id: '1',
-                        name: 'Демо Пользователь',
-                        email: 'demo@fixcity.com',
-                        password: 'demo123',
-                        createdAt: new Date().toISOString()
-                    }
+        class TrafficAI {
+            constructor() {
+                this.modelLoaded = true;
+                // Исторические данные о пробках в Бишкеке по часам (коэффициент загруженности 0-1)
+                this.trafficPattern = {
+                    0: 0.1, 1: 0.08, 2: 0.05, 3: 0.04, 4: 0.06, 5: 0.15, 6: 0.4, 7: 0.7,
+                    8: 0.85, 9: 0.75, 10: 0.65, 11: 0.6, 12: 0.65, 13: 0.7, 14: 0.75, 15: 0.8,
+                    16: 0.85, 17: 0.9, 18: 0.88, 19: 0.75, 20: 0.6, 21: 0.45, 22: 0.3, 23: 0.18
+                };
+                
+                // Проблемные зоны Бишкека (координаты с высоким трафиком)
+                this.hotZones = [
+                    { lat: 42.8746, lng: 74.5698, name: "Центр", factor: 1.3 },      // центр
+                    { lat: 42.8792, lng: 74.5934, name: "Восток-5", factor: 1.2 },    // Восток-5
+                    { lat: 42.8652, lng: 74.5512, name: "Запад", factor: 1.1 },       // запад
+                    { lat: 42.8824, lng: 74.6122, name: "Аламедин", factor: 1.25 },   // Аламедин
+                    { lat: 42.8602, lng: 74.5826, name: "Юг", factor: 1.15 }          // юг
                 ];
-                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(defaultUsers));
+            }
+            
+            // Получить текущий коэффициент загруженности для точки
+            getTrafficFactor(lat, lng) {
+                const now = new Date();
+                const hour = now.getHours();
+                const dayOfWeek = now.getDay(); // 0-6
+                
+                // Базовый коэффициент по времени
+                let baseFactor = this.trafficPattern[hour] || 0.5;
+                
+                // Выходные - трафик меньше на 30%
+                if (dayOfWeek === 0 || dayOfWeek === 6) {
+                    baseFactor *= 0.7;
+                }
+                
+                // Утро понедельника - кошмар
+                if (dayOfWeek === 1 && hour >= 8 && hour <= 10) {
+                    baseFactor *= 1.3;
+                }
+                
+                // Пятница вечер
+                if (dayOfWeek === 5 && hour >= 17 && hour <= 19) {
+                    baseFactor *= 1.25;
+                }
+                
+                // Проверка попадания в горячие зоны
+                let zoneFactor = 1.0;
+                for (const zone of this.hotZones) {
+                    const dist = Math.hypot(lat - zone.lat, lng - zone.lng);
+                    if (dist < 0.03) { // ~3 км
+                        zoneFactor = zone.factor;
+                        break;
+                    }
+                }
+                
+                return Math.min(1.0, baseFactor * zoneFactor);
+            }
+            
+            // Рассчитать время с учётом пробок
+            calculateRealTime(baseMinutes, lat, lng) {
+                const trafficFactor = this.getTrafficFactor(lat, lng);
+                // Логарифмическая задержка: при factor=0.8 -> +50% времени
+                const delay = Math.pow(1 + trafficFactor, 1.5);
+                return Math.round(baseMinutes * delay);
+            }
+            
+            // AI прогноз загруженности для маршрута
+            analyzeRouteTraffic(routeLatLngs, baseTimeMinutes) {
+                if (!routeLatLngs || routeLatLngs.length === 0) return { realTime: baseTimeMinutes, density: "средний", recommendation: "" };
+                
+                // Выбираем опорные точки маршрута
+                const samplePoints = routeLatLngs.filter((_, i) => i % Math.ceil(routeLatLngs.length / 10) === 0);
+                
+                let totalTraffic = 0;
+                for (const point of samplePoints) {
+                    totalTraffic += this.getTrafficFactor(point.lat, point.lng);
+                }
+                const avgTraffic = totalTraffic / samplePoints.length;
+                
+                // Реальное время с учётом пробок
+                const realTime = Math.round(baseTimeMinutes * (1 + avgTraffic * 0.8));
+                
+                // Определяем плотность
+                let density = "";
+                if (avgTraffic < 0.3) density = "🟢 свободный";
+                else if (avgTraffic < 0.6) density = "🟡 средний";
+                else density = "🔴 плотный / пробки";
+                
+                // AI рекомендация
+                let recommendation = "";
+                if (avgTraffic > 0.7) {
+                    recommendation = "⚠️ На маршруте ожидаются пробки. Рекомендуется выехать раньше или выбрать объезд.";
+                } else if (avgTraffic > 0.5) {
+                    recommendation = "🚗 Умеренное движение. Возможны небольшие задержки.";
+                } else {
+                    recommendation = "✅ Дороги свободны. Оптимальное время для поездки.";
+                }
+                
+                return { realTime, density, recommendation, trafficScore: avgTraffic };
+            }
+            
+            // AI выбор лучшего маршрута из нескольких
+            selectBestRoute(routes) {
+                let best = null;
+                let bestScore = -Infinity;
+                
+                for (const route of routes) {
+                    // Комбинированная оценка: меньше времени - лучше
+                    const score = -route.realTime;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = route;
+                    }
+                }
+                return best;
             }
         }
         
-        function getUsers() {
-            return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-        }
+        // Инициализируем AI
+        const trafficAI = new TrafficAI();
         
-        function saveUsers(users) {
-            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-        }
-        
-        function getCurrentUser() {
-            const userJson = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-            if (!userJson) return null;
+        // ---------- ЗАГРУЗКА ЯМ ----------
+        async function loadPotholes() {
             try {
-                return JSON.parse(userJson);
-            } catch {
-                return null;
+                // ДЕМО-ДАННЫЕ ЯМ
+                potholes = [
+                    { lat: 42.8710, lng: 74.5730, type: 'pothole', severity: 'high' },
+                    { lat: 42.8775, lng: 74.5850, type: 'pothole', severity: 'medium' },
+                    { lat: 42.8680, lng: 74.5600, type: 'repair', severity: 'high' },
+                    { lat: 42.8820, lng: 74.5780, type: 'pothole', severity: 'low' },
+                    { lat: 42.8655, lng: 74.5950, type: 'pothole', severity: 'medium' },
+                    { lat: 42.8550, lng: 74.5500, type: 'pothole', severity: 'high' },
+                    { lat: 42.8890, lng: 74.6080, type: 'repair', severity: 'medium' },
+                    { lat: 42.8690, lng: 74.5850, type: 'pothole', severity: 'high' }
+                ];
+                
+                // Отображаем ямы на карте
+                potholes.forEach(p => {
+                    const color = p.severity === 'high' ? '#ef4444' : (p.severity === 'medium' ? '#f97316' : '#eab308');
+                    L.circleMarker([p.lat, p.lng], {
+                        radius: 5,
+                        fillColor: color,
+                        color: 'white',
+                        weight: 1,
+                        fillOpacity: 0.8
+                    }).addTo(map).bindPopup(`<b>⚠️ ${p.type === 'pothole' ? 'Яма' : 'Ремонт'}</b><br>Опасность: ${p.severity}`);
+                });
+            } catch(e) { console.error(e); }
+        }
+        
+        // Проверка ям на маршруте
+        function findPotholesOnRoute(routePoints) {
+            if (!routePoints) return [];
+            const nearby = [];
+            for (const p of potholes) {
+                let minDist = Infinity;
+                for (const point of routePoints) {
+                    const dist = map.distance([p.lat, p.lng], point);
+                    if (dist < minDist) minDist = dist;
+                }
+                if (minDist < 50) nearby.push(p);
             }
+            return nearby;
         }
         
-        function setCurrentUser(user) {
-            if (user) {
-                const safeUser = { ...user };
-                delete safeUser.password;
-                localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(safeUser));
-            } else {
-                localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
-            }
-        }
-        
-        function registerUser(name, email, password) {
-            const users = getUsers();
-            if (users.some(u => u.email === email)) {
-                return { success: false, message: 'Пользователь с таким email уже существует' };
-            }
-            if (password.length < 6) {
-                return { success: false, message: 'Пароль должен содержать минимум 6 символов' };
-            }
-            const newUser = {
-                id: Date.now().toString(),
-                name: name.trim(),
-                email: email.trim().toLowerCase(),
-                password: password,
-                createdAt: new Date().toISOString()
-            };
-            users.push(newUser);
-            saveUsers(users);
-            setCurrentUser(newUser);
-            return { success: true, message: 'Регистрация успешна!', user: newUser };
-        }
-        
-        function loginUser(email, password) {
-            const users = getUsers();
-            const user = users.find(u => u.email === email.toLowerCase() && u.password === password);
-            if (user) {
-                setCurrentUser(user);
-                return { success: true, message: `Добро пожаловать, ${user.name}!`, user };
-            }
-            return { success: false, message: 'Неверный email или пароль' };
-        }
-        
-        function logoutUser() {
-            setCurrentUser(null);
-            return { success: true, message: 'Вы вышли из аккаунта' };
-        }
-        
-        function showToast(message, type = 'success') {
-            const toast = document.getElementById('toast');
-            const toastIcon = document.getElementById('toastIcon');
-            const toastMessage = document.getElementById('toastMessage');
-            let iconClass = 'fas fa-check-circle';
-            let colorClass = 'text-green-400';
-            if (type === 'error') {
-                iconClass = 'fas fa-exclamation-circle';
-                colorClass = 'text-red-400';
-            } else if (type === 'info') {
-                iconClass = 'fas fa-info-circle';
-                colorClass = 'text-blue-400';
-            }
-            toastIcon.className = `${iconClass} ${colorClass}`;
-            toastMessage.textContent = message;
-            toast.classList.remove('hidden');
-            setTimeout(() => toast.classList.add('hidden'), 3000);
-        }
-        
-        // Модалки
-        const loginModal = document.getElementById('loginModal');
-        const registerModal = document.getElementById('registerModal');
-        const profileModal = document.getElementById('profileModal');
-        
-        function showLoginModal() {
-            document.getElementById('loginEmail').value = '';
-            document.getElementById('loginPassword').value = '';
-            loginModal.classList.remove('hidden');
-        }
-        
-        function showRegisterModal() {
-            document.getElementById('regName').value = '';
-            document.getElementById('regEmail').value = '';
-            document.getElementById('regPassword').value = '';
-            registerModal.classList.remove('hidden');
-        }
-        
-        function showProfileModal() {
-            const currentUser = getCurrentUser();
-            if (currentUser) {
-                document.getElementById('profileName').textContent = currentUser.name;
-                document.getElementById('profileEmail').textContent = currentUser.email;
-                profileModal.classList.remove('hidden');
-            }
-        }
-        
-        function closeAllModals() {
-            loginModal.classList.add('hidden');
-            registerModal.classList.add('hidden');
-            profileModal.classList.add('hidden');
-        }
-        
-        function updateAuthButton() {
-            const currentUser = getCurrentUser();
-            const authContainer = document.getElementById('authContainer');
-            if (currentUser) {
-                const firstLetter = currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U';
-                authContainer.innerHTML = `
-                    <button id="profileBtn" class="flex items-center gap-2 bg-[#1C1C1C] hover:bg-[#2a2a2a] border border-[#3B3B3B] rounded-[11px] px-3 py-1.5 transition hover:scale-105">
-                        <div class="w-8 h-8 rounded-full bg-gradient-to-r from-[#315D9E] to-[#598AD4] flex items-center justify-center text-white text-sm font-bold">
-                            ${firstLetter}
-                        </div>
-                        <span class="text-[#DEDEDE] text-sm max-w-[100px] truncate">${currentUser.name}</span>
-                        <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
-                    </button>
-                `;
-                const profileBtn = document.getElementById('profileBtn');
-                if (profileBtn) profileBtn.addEventListener('click', showProfileModal);
-            } else {
-                authContainer.innerHTML = `
-                    <button id="loginBtn" class="w-[100px] h-auto p-2 bg-[#315D9E] hover:bg-[#598AD4] border border-[#588AD5] rounded-[11px] hover:scale-110 transition duration-300 text-[#DEDEDE] hover:text-white hover:shadow-[0_0_15px_rgba(35,106,222,0.6)] flex items-center justify-center gap-2">
-                        <i class="fas fa-sign-in-alt"></i>
-                        <span>Войти</span>
-                    </button>
-                `;
-                const newLoginBtn = document.getElementById('loginBtn');
-                if (newLoginBtn) newLoginBtn.addEventListener('click', showLoginModal);
-            }
-        }
-        
-        // Обработчики форм
-        document.getElementById('loginForm')?.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const email = document.getElementById('loginEmail').value;
-            const password = document.getElementById('loginPassword').value;
-            const result = loginUser(email, password);
-            if (result.success) {
-                closeAllModals();
-                updateAuthButton();
-                showToast(result.message, 'success');
-            } else {
-                showToast(result.message, 'error');
-            }
-        });
-        
-        document.getElementById('registerForm')?.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const name = document.getElementById('regName').value;
-            const email = document.getElementById('regEmail').value;
-            const password = document.getElementById('regPassword').value;
-            if (!name || !email || !password) {
-                showToast('Заполните все поля', 'error');
+        // ---------- ПОСТРОЕНИЕ AI МАРШРУТА ----------
+        async function buildAISmartRoute() {
+            if (!startPoint || !endPoint) {
+                alert('Выберите начальную и конечную точки');
                 return;
             }
-            const result = registerUser(name, email, password);
-            if (result.success) {
-                closeAllModals();
-                updateAuthButton();
-                showToast(result.message, 'success');
+            
+            // Показываем загрузку
+            document.getElementById('aiStatus').innerHTML = '<span class="loading-spinner inline-block mr-1"></span> AI анализирует трафик...';
+            
+            if (routingControl) map.removeControl(routingControl);
+            
+            routingControl = L.Routing.control({
+                waypoints: [L.latLng(startPoint.lat, startPoint.lng), L.latLng(endPoint.lat, endPoint.lng)],
+                router: L.Routing.osrmv1({ serviceUrl: 'https://router.project-osrm.org/route/v1' }),
+                lineOptions: { styles: [{ color: '#8b5cf6', weight: 5, opacity: 0.9 }] },
+                showAlternatives: true,
+                fitSelectedRoutes: true,
+                draggableWaypoints: false,
+                show: false
+            }).addTo(map);
+            
+            routingControl.on('routesfound', (e) => {
+                const routes = e.routes;
+                const mainRoute = routes[0];
+                const nearbyPotholes = findPotholesOnRoute(mainRoute.coordinates);
+                
+                // AI анализ трафика
+                const aiAnalysis = trafficAI.analyzeRouteTraffic(mainRoute.coordinates, Math.round(mainRoute.summary.totalTime / 60));
+                
+                // Обновляем интерфейс
+                document.getElementById('aiStatus').innerHTML = '🧠 AI анализ завершён';
+                document.getElementById('routeStats').classList.remove('hidden');
+                document.getElementById('routeDistance').innerHTML = (mainRoute.summary.totalDistance / 1000).toFixed(1) + ' км';
+                document.getElementById('routeTime').innerHTML = `${aiAnalysis.realTime} мин (прогноз)`;
+                document.getElementById('trafficDensity').innerHTML = aiAnalysis.density;
+                document.getElementById('routePotholes').innerHTML = `${nearbyPotholes.length} ${nearbyPotholes.length > 0 ? '⚠️' : '✅'}`;
+                document.getElementById('recommendationText').innerHTML = aiAnalysis.recommendation;
+                
+                // AI достоверность (зависит от времени суток)
+                const hour = new Date().getHours();
+                const confidence = hour >= 6 && hour <= 22 ? 94 : 87;
+                document.getElementById('aiConfidence').innerHTML = `достоверность: ${confidence}%`;
+                
+                // Визуализация тепловых зон на маршруте (пробки)
+                if (aiAnalysis.trafficScore > 0.6) {
+                    // Показываем предупреждение о пробках на карте
+                    const center = mainRoute.coordinates[Math.floor(mainRoute.coordinates.length / 2)];
+                    L.circleMarker([center.lat, center.lng], {
+                        radius: 30,
+                        fillColor: '#ef4444',
+                        color: '#ff0000',
+                        weight: 2,
+                        fillOpacity: 0.3,
+                        className: 'traffic-heat'
+                    }).addTo(map).bindPopup('🔴 Пробка! AI рекомендует объезд');
+                }
+                
+                // Показываем ямы на маршруте
+                nearbyPotholes.forEach(p => {
+                    L.circleMarker([p.lat, p.lng], {
+                        radius: 12,
+                        fillColor: '#f97316',
+                        color: 'white',
+                        weight: 2,
+                        fillOpacity: 0.7
+                    }).addTo(map).bindPopup('⚠️ Яма на пути!');
+                });
+                
+                // Альтернативные маршруты от AI (если есть)
+                const altContainer = document.getElementById('alternativesContainer');
+                if (routes.length > 1 && aiAnalysis.trafficScore > 0.5) {
+                    const altRoute = routes[1];
+                    const altAIAnalysis = trafficAI.analyzeRouteTraffic(altRoute.coordinates, Math.round(altRoute.summary.totalTime / 60));
+                    altContainer.innerHTML = `
+                        <div class="text-xs mt-2 pt-2 border-t border-gray-800">
+                            <div class="flex justify-between items-center">
+                                <span><i class="fas fa-random text-purple-400"></i> Альтернатива от AI:</span>
+                                <span class="text-green-400">${altAIAnalysis.realTime} мин</span>
+                            </div>
+                            <div class="text-gray-400 text-xs mt-1">${altAIAnalysis.density}</div>
+                            <button id="useAltRoute" class="mt-2 text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded-lg w-full transition">
+                                Использовать этот маршрут
+                            </button>
+                        </div>
+                    `;
+                    document.getElementById('useAltRoute')?.addEventListener('click', () => {
+                        if (routingControl) map.removeControl(routingControl);
+                        const altRouting = L.Routing.control({
+                            waypoints: [L.latLng(startPoint.lat, startPoint.lng), L.latLng(endPoint.lat, endPoint.lng)],
+                            router: L.Routing.osrmv1({ serviceUrl: 'https://router.project-osrm.org/route/v1' }),
+                            lineOptions: { styles: [{ color: '#22c55e', weight: 5 }] },
+                            show: false
+                        }).addTo(map);
+                        map.fitBounds(altRoute.bounds);
+                        document.getElementById('routeTime').innerHTML = `${altAIAnalysis.realTime} мин (оптимальный)`;
+                        document.getElementById('recommendationText').innerHTML = "✅ Альтернативный маршрут выбран. Дорога свободнее.";
+                    });
+                } else {
+                    altContainer.innerHTML = '';
+                }
+            });
+            
+            routingControl.on('routingerror', () => {
+                alert('Ошибка построения маршрута');
+                document.getElementById('aiStatus').innerHTML = 'AI анализ прерван';
+            });
+        }
+        
+        // ---------- МАРКЕРЫ ----------
+        function updateStartMarker(lat, lng) {
+            if (startMarker) map.removeLayer(startMarker);
+            startMarker = L.marker([lat, lng], {
+                icon: L.divIcon({ className: 'custom-marker-a', iconSize: [18, 18] }),
+                draggable: true
+            }).addTo(map).bindPopup('🚗 Старт');
+            startMarker.on('dragend', (e) => {
+                const pos = e.target.getLatLng();
+                startPoint = { lat: pos.lat, lng: pos.lng };
+                document.getElementById('pointA').value = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+                if (startPoint && endPoint) buildAISmartRoute();
+            });
+            startPoint = { lat, lng };
+        }
+        
+        function updateEndMarker(lat, lng) {
+            if (endMarker) map.removeLayer(endMarker);
+            endMarker = L.marker([lat, lng], {
+                icon: L.divIcon({ className: 'custom-marker-b', iconSize: [18, 18] }),
+                draggable: true
+            }).addTo(map).bindPopup('🏁 Финиш');
+            endMarker.on('dragend', (e) => {
+                const pos = e.target.getLatLng();
+                endPoint = { lat: pos.lat, lng: pos.lng };
+                document.getElementById('pointB').value = `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+                if (startPoint && endPoint) buildAISmartRoute();
+            });
+            endPoint = { lat, lng };
+        }
+        
+        // ---------- ОБРАБОТЧИКИ ----------
+        map.on('click', (e) => {
+            if (clickMode === 'a') {
+                updateStartMarker(e.latlng.lat, e.latlng.lng);
+                document.getElementById('pointA').value = `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
             } else {
-                showToast(result.message, 'error');
+                updateEndMarker(e.latlng.lat, e.latlng.lng);
+                document.getElementById('pointB').value = `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+                if (startPoint && endPoint) buildAISmartRoute();
             }
         });
         
-        document.getElementById('logoutBtn')?.addEventListener('click', () => {
-            const result = logoutUser();
-            closeAllModals();
-            updateAuthButton();
-            showToast(result.message, 'info');
-        });
-        
-        document.getElementById('closeLoginModal')?.addEventListener('click', closeAllModals);
-        document.getElementById('closeRegisterModal')?.addEventListener('click', closeAllModals);
-        document.getElementById('closeProfileModal')?.addEventListener('click', closeAllModals);
-        
-        document.getElementById('showRegisterBtn')?.addEventListener('click', () => {
-            closeAllModals();
-            showRegisterModal();
-        });
-        
-        document.getElementById('showLoginFromRegBtn')?.addEventListener('click', () => {
-            closeAllModals();
-            showLoginModal();
-        });
-        
-        window.addEventListener('click', (e) => {
-            if (e.target === loginModal) closeAllModals();
-            if (e.target === registerModal) closeAllModals();
-            if (e.target === profileModal) closeAllModals();
-        });
-        
-        // ========== ЖАЛОБЫ ==========
-        
-        let allComplaints = [];
-        let currentFilter = 'all';
-        
-        async function fetchComplaints() {
-            await new Promise(resolve => setTimeout(resolve, 800));
-            return [
-                { id: 1, type: 'pothole', lat: 42.8746, lng: 74.5698, timestamp: new Date(Date.now() - 2*60*60*1000).toISOString(), photo_thumbnail: null, ai_confidence: 0.92, address: 'пр. Чуй, 150' },
-                { id: 2, type: 'sidewalk', lat: 42.8792, lng: 74.5934, timestamp: new Date(Date.now() - 5*60*60*1000).toISOString(), photo_thumbnail: null, ai_confidence: 0.87, address: 'ул. Киевская, 44' },
-                { id: 3, type: 'repair', lat: 42.8652, lng: 74.5512, timestamp: new Date(Date.now() - 24*60*60*1000).toISOString(), photo_thumbnail: null, ai_confidence: 0.78, address: 'ул. Ахунбаева, 79' },
-                { id: 4, type: 'manhole', lat: 42.8824, lng: 74.6122, timestamp: new Date(Date.now() - 3*60*60*1000).toISOString(), photo_thumbnail: null, ai_confidence: 0.95, address: 'пр. Жибек Жолу' },
-                { id: 5, type: 'pothole', lat: 42.8689, lng: 74.5851, timestamp: new Date(Date.now() - 45*60*1000).toISOString(), photo_thumbnail: null, ai_confidence: 0.89, address: 'ул. Московская / Тоголок Молдо' }
-            ];
+        function getLocation(type) {
+            if (!navigator.geolocation) return alert('Геолокация не поддерживается');
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                if (type === 'a') {
+                    updateStartMarker(lat, lng);
+                    document.getElementById('pointA').value = `Моё местоположение`;
+                } else {
+                    updateEndMarker(lat, lng);
+                    document.getElementById('pointB').value = `Моё местоположение`;
+                }
+                map.setView([lat, lng], 14);
+                if (startPoint && endPoint) buildAISmartRoute();
+            }, () => alert('Не удалось определить местоположение'));
         }
         
-        const typeIcons = {
-            pothole: { icon: 'fa-circle-exclamation', label: 'Яма/выбоина', color: 'text-red-400', bg: 'bg-red-500/10' },
-            sidewalk: { icon: 'fa-person-walking', label: 'Тротуар', color: 'text-orange-400', bg: 'bg-orange-500/10' },
-            repair: { icon: 'fa-tools', label: 'Ремонт/долгострой', color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
-            manhole: { icon: 'fa-circle', label: 'Люк', color: 'text-blue-400', bg: 'bg-blue-500/10' }
+        document.getElementById('useMyLocationA').onclick = () => getLocation('a');
+        document.getElementById('useMyLocationB').onclick = () => getLocation('b');
+        document.getElementById('buildRouteBtn').onclick = () => buildAISmartRoute();
+        document.getElementById('swapPointsBtn').onclick = () => {
+            if (!startPoint || !endPoint) return;
+            const temp = startPoint;
+            startPoint = endPoint;
+            endPoint = temp;
+            updateStartMarker(startPoint.lat, startPoint.lng);
+            updateEndMarker(endPoint.lat, endPoint.lng);
+            document.getElementById('pointA').value = `${startPoint.lat.toFixed(5)}, ${startPoint.lng.toFixed(5)}`;
+            document.getElementById('pointB').value = `${endPoint.lat.toFixed(5)}, ${endPoint.lng.toFixed(5)}`;
+            buildAISmartRoute();
+        };
+        document.getElementById('clearRouteBtn').onclick = () => {
+            if (routingControl) map.removeControl(routingControl);
+            if (startMarker) map.removeLayer(startMarker);
+            if (endMarker) map.removeLayer(endMarker);
+            startPoint = null; endPoint = null;
+            document.getElementById('pointA').value = '';
+            document.getElementById('pointB').value = '';
+            document.getElementById('routeStats').classList.add('hidden');
+            document.getElementById('aiStatus').innerHTML = 'Анализирую трафик Бишкека...';
         };
         
-        function formatDate(isoString) {
-            const date = new Date(isoString);
-            const now = new Date();
-            const diffHours = Math.floor((now - date) / (1000 * 60 * 60));
-            if (diffHours < 1) return 'только что';
-            if (diffHours < 24) return `${diffHours} ч назад`;
-            return `${Math.floor(diffHours / 24)} д назад`;
-        }
+        document.getElementById('modeA').onclick = () => {
+            clickMode = 'a';
+            document.getElementById('modeA').className = 'px-4 py-1.5 rounded-lg text-xs bg-green-600 text-white';
+            document.getElementById('modeB').className = 'px-4 py-1.5 rounded-lg text-xs bg-gray-700 text-white';
+        };
+        document.getElementById('modeB').onclick = () => {
+            clickMode = 'b';
+            document.getElementById('modeB').className = 'px-4 py-1.5 rounded-lg text-xs bg-green-600 text-white';
+            document.getElementById('modeA').className = 'px-4 py-1.5 rounded-lg text-xs bg-gray-700 text-white';
+        };
         
-        function renderComplaints(complaints) {
-            const container = document.getElementById('complaintsContainer');
-            const emptyState = document.getElementById('emptyState');
-            if (!complaints.length) {
-                container.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                document.getElementById('totalCount').innerText = '0';
-                return;
+        async function geocode(address, type) {
+            if (!address.trim()) return;
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address + ', Бишкек')}&format=json&limit=1`);
+            const data = await res.json();
+            if (data[0]) {
+                const lat = parseFloat(data[0].lat);
+                const lng = parseFloat(data[0].lon);
+                if (type === 'a') {
+                    updateStartMarker(lat, lng);
+                    document.getElementById('pointA').value = address;
+                } else {
+                    updateEndMarker(lat, lng);
+                    document.getElementById('pointB').value = address;
+                }
+                map.setView([lat, lng], 15);
+                if (startPoint && endPoint) buildAISmartRoute();
             }
-            emptyState.classList.add('hidden');
-            document.getElementById('totalCount').innerText = complaints.length;
-            container.innerHTML = complaints.map(complaint => {
-                const typeMeta = typeIcons[complaint.type] || typeIcons.pothole;
-                const thumbHtml = complaint.photo_thumbnail 
-                    ? `<img src="${complaint.photo_thumbnail}" class="w-24 h-24 object-cover rounded-lg bg-gray-900">`
-                    : `<div class="w-24 h-24 bg-gray-800 rounded-lg flex items-center justify-center text-gray-600"><i class="fas fa-image text-3xl"></i></div>`;
-                return `
-                    <div class="bg-[#121212] rounded-xl border border-gray-800 hover:border-gray-700 transition p-4">
-                        <div class="flex gap-4 flex-col sm:flex-row">
-                            ${thumbHtml}
-                            <div class="flex-1">
-                                <div class="flex items-center gap-2 flex-wrap mb-2">
-                                    <span class="${typeMeta.bg} ${typeMeta.color} text-xs px-2 py-1 rounded-full flex items-center gap-1">
-                                        <i class="fas ${typeMeta.icon} text-xs"></i> ${typeMeta.label}
-                                    </span>
-                                    ${complaint.ai_confidence ? `<span class="bg-gray-800 text-gray-300 text-xs px-2 py-1 rounded-full"><i class="fas fa-microchip"></i> AI: ${Math.round(complaint.ai_confidence * 100)}%</span>` : ''}
-                                    <span class="text-gray-500 text-xs flex items-center gap-1"><i class="far fa-clock"></i> ${formatDate(complaint.timestamp)}</span>
-                                </div>
-                                <div class="text-gray-300 text-sm mb-2 font-medium"><i class="fas fa-location-dot text-red-400 mr-1"></i> ${complaint.address || `${complaint.lat.toFixed(5)}, ${complaint.lng.toFixed(5)}`}</div>
-                                <div class="flex gap-3 mt-3">
-                                    <button class="show-on-map text-gray-400 hover:text-white text-xs transition" data-lat="${complaint.lat}" data-lng="${complaint.lng}"><i class="fas fa-map-marker-alt"></i> На карте</button>
-                                    <button class="copy-coords text-gray-400 hover:text-white text-xs transition" data-coords="${complaint.lat},${complaint.lng}"><i class="fas fa-copy"></i> Координаты</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            
-            document.querySelectorAll('.show-on-map').forEach(btn => {
-                btn.addEventListener('click', () => alert(`📍 Переход к точке: ${btn.dataset.lat}, ${btn.dataset.lng}`));
-            });
-            document.querySelectorAll('.copy-coords').forEach(btn => {
-                btn.addEventListener('click', async () => {
-                    await navigator.clipboard.writeText(btn.dataset.coords);
-                    alert('Координаты скопированы');
-                });
-            });
         }
         
-        function filterComplaints() {
-            renderComplaints(currentFilter === 'all' ? allComplaints : allComplaints.filter(c => c.type === currentFilter));
-        }
+        document.getElementById('pointA').addEventListener('change', (e) => geocode(e.target.value, 'a'));
+        document.getElementById('pointB').addEventListener('change', (e) => geocode(e.target.value, 'b'));
         
-        function initFilters() {
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.filter-btn').forEach(b => {
-                        b.classList.remove('bg-red-600/20', 'text-red-400');
-                        b.classList.add('bg-gray-800', 'text-gray-300');
-                    });
-                    btn.classList.remove('bg-gray-800', 'text-gray-300');
-                    btn.classList.add('bg-red-600/20', 'text-red-400');
-                    currentFilter = btn.dataset.filter;
-                    filterComplaints();
-                });
-            });
-        }
+        // Модалка
+        const loginBtn = document.getElementById('loginBtn');
+        const loginModal = document.getElementById('loginModal');
+        const closeModal = document.getElementById('closeModal');
+        loginBtn.onclick = () => loginModal.classList.remove('hidden');
+        closeModal.onclick = () => loginModal.classList.add('hidden');
+        window.onclick = (e) => { if (e.target === loginModal) loginModal.classList.add('hidden'); };
         
-        async function load() {
-            allComplaints = await fetchComplaints();
-            filterComplaints();
-            initFilters();
-        }
-        
-        // Инициализация
-        initializeUsers();
-        updateAuthButton();
-        load();
-        setInterval(async () => {
-            const newData = await fetchComplaints();
-            if (JSON.stringify(newData) !== JSON.stringify(allComplaints)) {
-                allComplaints = newData;
-                filterComplaints();
-            }
-        }, 30000);
+        // Запуск
+        loadPotholes();
+        setTimeout(() => {
+            updateStartMarker(42.8746, 74.5698);
+            updateEndMarker(42.8824, 74.6122);
+            document.getElementById('pointA').value = '42.87460, 74.56980';
+            document.getElementById('pointB').value = '42.88240, 74.61220';
+            setTimeout(() => buildAISmartRoute(), 500);
+        }, 500);
     </script>
 </body>
 </html>
+

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "1",
+    "name": "Демо Пользователь",
+    "email": "demo@fixcity.com",
+    "password": "d3ad9315b7be5dd53b31a273b3b3aba5defe700808305aa16a3062b76658a791",
+    "createdAt": "2026-05-24T15:20:06.602953"
+  },
+  {
+    "id": "1779614579",
+    "name": "Superman",
+    "email": "ajbi2656@gmail.com",
+    "password": "ab18024a2ee883d56658ca08029c59d7ba1afdf65f0a73ed9c0b097a2f05095a",
+    "createdAt": "2026-05-24T15:22:59.245308"
+  }
+]

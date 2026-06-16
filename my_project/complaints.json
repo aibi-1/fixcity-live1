@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "type": "pothole",
+    "address": "боконбаева 36/5",
+    "lat": 42.8680295,
+    "lng": 74.5812536,
+    "photo_thumbnail": null,
+    "ai_confidence": "0.77",
+    "timestamp": "2026-05-16T15:41:37.740816"
+  }
+]
